@@ -30,7 +30,7 @@ It works with any serial Klipper MCU that has Katapult, given the right build co
 | Crystal | 8 MHz |
 | Link to the host | Serial on USART2 PA2/PA3 (e.g. a CH340 USB adapter) |
 | Bootloader | Katapult, 8 KiB, 250000 baud |
-| Klipper | 8 KiB offset, 230400 baud |
+| Klipper | 8 KiB offset, 250000 baud |
 
 ## One-time setup: install Katapult
 
@@ -78,10 +78,20 @@ Klipper `make menuconfig` settings used by `configs/klipper-k1-nozzle-stm32f103.
 - Bootloader offset: 8KiB bootloader
 - Clock Reference: 8 MHz crystal
 - Communication interface: Serial (on USART2 PA3/PA2)
-- Baud rate for serial port: 230400
+- Baud rate for serial port: 250000
 - GPIO pins to set at micro-controller startup: `!PB5,!PB6,!PB7` (fans and heater off at boot)
 
-The baud rate must match `baud:` in `[mcu nozzle_mcu]` of your `printer.cfg`.
+The baud rate must match `baud:` in `[mcu nozzle_mcu]` of your `printer.cfg`. 250000 is the
+rate Klipper recommends: on the STM32F103 it divides exactly (36 MHz / 250000 = 144) and it
+leaves more room for the ADXL345 on the nozzle board during resonance tests.
+
+### Changing the Klipper baud rate (e.g. from 230400 to 250000)
+
+The firmware running now still listens at the old rate, so:
+
+1. Set `CONFIG_SERIAL_BAUD` in `configs/klipper-k1-nozzle-stm32f103.config`.
+2. Flash, passing the **old** rate: `./flash-nozzle.sh -k 230400`.
+3. Set the new `baud:` in `[mcu nozzle_mcu]` and restart Klipper.
 
 ## Usage
 
@@ -94,7 +104,7 @@ After every Klipper update, with the printer idle:
 Example output:
 
 ```
-MCU:      nozzle_mcu  (/dev/ttyUSB0, Klipper 230400 baud, Katapult 250000 baud)
+MCU:      nozzle_mcu  (/dev/ttyUSB0, Klipper 250000 baud, Katapult 250000 baud)
 Firmware: v0.13.0-425-g867d73f0
 Building Klipper with klipper-k1-nozzle-stm32f103.config...
 New:      v0.14.0-11-g716ec7c2d
@@ -132,8 +142,8 @@ Environment variables: `KLIPPER_DIR` (`~/klipper`), `KATAPULT_DIR` (`~/katapult`
   flashes right away.
 - **The bootloader request is a single raw packet** sent at the Klipper baud rate. Klipper
   sometimes drops it, so the script retries.
-- **Two baud rates**: the request goes at the Klipper rate (230400), the flash at the
-  Katapult rate (250000).
+- **Two baud rates**: the request goes at the Klipper rate, the flash at the Katapult rate.
+  They can differ: the script takes them from `-k` and `-b`.
 
 ## Troubleshooting
 

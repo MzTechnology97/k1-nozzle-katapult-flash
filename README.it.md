@@ -32,7 +32,7 @@ configurazione di compilazione.
 | Quarzo | 8 MHz |
 | Collegamento all'host | Seriale su USART2 PA2/PA3 (per esempio un adattatore USB CH340) |
 | Bootloader | Katapult, 8 KiB, 250000 baud |
-| Klipper | offset 8 KiB, 230400 baud |
+| Klipper | offset 8 KiB, 250000 baud |
 
 ## Una volta sola: installare Katapult
 
@@ -81,11 +81,22 @@ Le impostazioni di Klipper in `make menuconfig` usate da
 - Bootloader offset: 8KiB bootloader
 - Clock Reference: 8 MHz crystal
 - Communication interface: Serial (on USART2 PA3/PA2)
-- Baud rate for serial port: 230400
+- Baud rate for serial port: 250000
 - GPIO pins to set at micro-controller startup: `!PB5,!PB6,!PB7` (ventole e riscaldatore
   spenti all'avvio)
 
 Il baud rate deve essere uguale a `baud:` in `[mcu nozzle_mcu]` del tuo `printer.cfg`.
+250000 è il valore consigliato da Klipper: sullo STM32F103 si divide esattamente
+(36 MHz / 250000 = 144) e lascia più margine all'ADXL345 della testina durante la misura delle
+risonanze.
+
+### Cambiare il baud rate di Klipper (per esempio da 230400 a 250000)
+
+Il firmware che gira adesso ascolta ancora alla velocità vecchia, quindi:
+
+1. Imposta `CONFIG_SERIAL_BAUD` in `configs/klipper-k1-nozzle-stm32f103.config`.
+2. Flasha passando la velocità **vecchia**: `./flash-nozzle.sh -k 230400`.
+3. Metti il nuovo `baud:` in `[mcu nozzle_mcu]` e riavvia Klipper.
 
 ## Uso
 
@@ -98,7 +109,7 @@ Dopo ogni aggiornamento di Klipper, con la stampante ferma:
 Esempio di output:
 
 ```
-MCU:      nozzle_mcu  (/dev/ttyUSB0, Klipper 230400 baud, Katapult 250000 baud)
+MCU:      nozzle_mcu  (/dev/ttyUSB0, Klipper 250000 baud, Katapult 250000 baud)
 Firmware: v0.13.0-425-g867d73f0
 Building Klipper with klipper-k1-nozzle-stm32f103.config...
 New:      v0.14.0-11-g716ec7c2d
@@ -138,8 +149,8 @@ Variabili d'ambiente: `KLIPPER_DIR` (`~/klipper`), `KATAPULT_DIR` (`~/katapult`)
   subito dopo.
 - **La richiesta del bootloader è un solo pacchetto** inviato al baud rate di Klipper.
   A volte Klipper lo perde, per questo lo script ritenta.
-- **Due baud rate**: la richiesta va al baud rate di Klipper (230400), il flash a quello di
-  Katapult (250000).
+- **Due baud rate**: la richiesta va al baud rate di Klipper, il flash a quello di Katapult.
+  Possono essere diversi: lo script li prende da `-k` e `-b`.
 
 ## Problemi
 
